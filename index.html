@@ -32,9 +32,12 @@ input{font:700 22px Impact;letter-spacing:5px;text-align:center;width:min(320px,
 <svg width="110" viewBox="0 0 100 100"><polygon points="50,4 91,27 91,73 50,96 9,73 9,27" fill="#171a20" stroke="#ff6a00" stroke-width="4"/><text x="50" y="60" text-anchor="middle" font-family="Impact" font-size="30" fill="#ff6a00">ESA</text></svg>
 <h1>ESA <b>REAL OPS</b></h1>
 <input id="nick" maxlength="16" placeholder="НИК" style="letter-spacing:2px">
-<button class="pr" onclick="auth('google')">Войти через Google</button>
-<button onclick="auth('apple')">Войти через Apple</button>
-<button onclick="auth('guest')">Играть как гость</button>
+<input id="email" type="email" placeholder="email" style="letter-spacing:1px;font-size:18px;text-transform:none">
+<input id="pass" type="password" placeholder="пароль (от 6 символов)" style="letter-spacing:1px;font-size:18px;text-transform:none">
+<div style="display:flex;gap:8px;width:min(320px,100%)"><button class="pr" onclick="emailAuth('in')" style="width:50%">ВОЙТИ</button><button onclick="emailAuth('up')" style="width:50%">РЕГИСТРАЦИЯ</button></div>
+<div style="display:flex;gap:8px;width:min(320px,100%)"><button onclick="oauth('google')" style="width:50%">Google</button><button onclick="oauth('apple')" style="width:50%">Apple</button></div>
+<button onclick="guest()">Играть как гость</button>
+<p class="sub" id="aerr" style="color:#ff8a65"></p>
 <button class="bl" id="inst" style="display:none" onclick="install()">УСТАНОВИТЬ ПРИЛОЖЕНИЕ</button>
 <p class="sub" id="ioshint" style="display:none">iPhone: «Поделиться» → «На экран Домой»</p>
 </div>
@@ -52,6 +55,7 @@ input{font:700 22px Impact;letter-spacing:5px;text-align:center;width:min(320px,
 <button id="fire">ОГОНЬ</button><div id="top"><button onclick="fs()">⛶ На весь экран</button></div></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
 const $=i=>document.getElementById(i);const show=i=>{document.querySelectorAll('.s').forEach(e=>e.classList.remove('on'));$(i).classList.add('on')};
 let name='Игрок',ws,myId,room,team=0;
@@ -61,8 +65,25 @@ let dp;addEventListener('beforeinstallprompt',e=>{e.preventDefault();dp=e;$('ins
 function install(){dp&&dp.prompt()}
 if(/iphone|ipad/i.test(navigator.userAgent)&&!navigator.standalone)$('ioshint').style.display='block';
 function fs(){const e=document.documentElement;(e.requestFullscreen||e.webkitRequestFullscreen||(()=>{})).call(e);try{screen.orientation.lock('landscape')}catch{}}
-// Вход: Google/Apple требуют ключей Firebase (см. README); пока ник + гость
-function auth(w){name=($('nick').value||'Игрок').slice(0,16);if(w!=='guest')$('nick').placeholder='';show('lobby')}
+// Вход и регистрация через Supabase
+const sb=window.supabase.createClient("https://zualfyvjlbmpqaufufgz.supabase.co","sb_publishable_-U0Z67AoZnuQpKYYFkQdbw_fNlXBKr8");
+const nm=()=>($('nick').value||'Игрок').trim().slice(0,16);
+function aerr(t){$('aerr').textContent=t}
+async function afterLogin(user){name=nm()!=='Игрок'?nm():(user.user_metadata&&user.user_metadata.name)||(user.email||'Игрок').split('@')[0].slice(0,16);
+ try{await sb.from('esa_profiles').upsert({id:user.id,nickname:name},{onConflict:'id',ignoreDuplicates:false});
+ const r=await sb.from('esa_profiles').select('kills,deaths,matches').eq('id',user.id).single();if(r.data){K0=r.data.kills;D0=r.data.deaths}}catch(e){}
+ aerr('');show('lobby')}
+let K0=0,D0=0,uid0=null;
+async function emailAuth(m){const email=$('email').value.trim(),password=$('pass').value;
+ if(!email||password.length<6)return aerr('Введите email и пароль от 6 символов');
+ try{const r=m==='up'?await sb.auth.signUp({email,password,options:{data:{name:nm()}}}):await sb.auth.signInWithPassword({email,password});
+  if(r.error)return aerr(({'Invalid login credentials':'Неверный email или пароль','User already registered':'Этот email уже зарегистрирован'})[r.error.message]||r.error.message);
+  if(!r.data.session)return aerr('Проверьте почту: нужно подтвердить email, затем нажмите «Войти»');
+  uid0=r.data.user.id;afterLogin(r.data.user)}catch(e){aerr('Нет связи с сервером входа')}}
+async function oauth(p){try{const r=await sb.auth.signInWithOAuth({provider:p,options:{redirectTo:location.origin}});if(r.error)aerr('Вход через '+p+' ещё не включён в Supabase: '+r.error.message)}catch(e){aerr('Вход через '+p+' недоступен')}}
+function guest(){name=nm();show('lobby')}
+sb.auth.getSession().then(({data})=>{if(data.session){uid0=data.session.user.id;afterLogin(data.session.user)}});
+async function saveStats(){if(!uid0)return;try{await sb.from('esa_profiles').update({kills:K0+K,deaths:D0+D,updated_at:new Date().toISOString()}).eq('id',uid0)}catch(e){}}
 // Сеть (только интернет, WebSocket)
 function conn(m){m.name=name;ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws');
 ws.onopen=()=>ws.send(JSON.stringify(m));ws.onmessage=e=>on(JSON.parse(e.data));ws.onclose=()=>$('err').textContent='Соединение закрыто'}
@@ -73,7 +94,7 @@ function on(m){
  if(m.t==='joined'){myId=m.id;room=m.code;team=m.team;$('info').style.display='block';$('start').style.display='block';$('info').innerHTML='<b>Комната: '+m.code+'</b><br>Поделитесь кодом с друзьями. Команда: '+(team?'Красные':'Синие')}
  if(m.t==='state'&&G)sync(m.p);
  if(m.t==='dmg'){if(m.target===myId){hp=m.hp;$('hpf').style.width=hp+'%';navigator.vibrate&&navigator.vibrate(60)}if(m.by===myId)msg(({head:'ГОЛОВА',body:'КОРПУС',arm:'РУКА',leg:'НОГА'})[m.part]+' −'+m.dm)}
- if(m.t==='kill'){if(m.by===myId)K++;if(m.target===myId)D++;$('sc').textContent='K '+K+' / D '+D;feed('Убийство: '+(m.part==='head'?'хедшот':m.part))}
+ if(m.t==='kill'){if(m.by===myId)K++;if(m.target===myId)D++;$('sc').textContent='K '+K+' / D '+D;saveStats();feed('Убийство: '+(m.part==='head'?'хедшот':m.part))}
  if(m.t==='spawn'&&m.id===myId){hp=100;$('hpf').style.width='100%';me.position.set(m.x,0,m.z)}
  if(m.t==='left'&&others[m.id]){scene.remove(others[m.id].g);delete others[m.id]}
 }
@@ -113,8 +134,7 @@ function shoot(){if(hp<=0)return;snd({t:'shot'});navigator.vibrate&&navigator.vi
  // первым попал игрок: считаем только ВИДИМУЮ часть тела (стена закрывает остальное)
  snd({t:'hit',target:h.object.userData.pid,part:h.object.userData.part})}
 let last=0;function loop(t=0){requestAnimationFrame(loop);const dt=Math.min(.05,(t-last)/1000);last=t;
- const sp=4*dt,fx=Math.sin(yaw),fz=Math.cos(yaw);
- me.position.x+=(-fx*-mv.y*0+(-mv.y)*-fx*-1*0)||0;
+ const sp=4*dt;
  const vx=(mv.x*Math.cos(yaw)+mv.y*Math.sin(yaw))*sp,vz=(-mv.x*Math.sin(yaw)+mv.y*Math.cos(yaw))*sp;
  const nx=me.position.x+vx,nz=me.position.z+vz;let blocked=false;
  for(const w of walls){const b=new THREE.Box3().setFromObject(w).expandByScalar(.35);if(b.containsPoint(new THREE.Vector3(nx,1,nz)))blocked=true}
