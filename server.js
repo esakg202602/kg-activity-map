@@ -1,5 +1,14 @@
 const express=require('express'),http=require('http'),{WebSocketServer}=require('ws');
-const app=express();app.use(express.static('public'));
+const path=require('path'),fs=require('fs');
+const app=express();
+// Файлы ищем и в public/, и рядом с server.js (на случай плоской загрузки в GitHub). Отдаём только разрешённые.
+const DIRS=[path.join(__dirname,'public'),__dirname];
+const ALLOW=['index.html','sw.js','manifest.webmanifest','icon-192.png','icon-512.png'];
+const find=f=>{for(const d of DIRS){const p=path.join(d,f);if(fs.existsSync(p))return p}};
+app.get(['/','/:f'],(req,res,next)=>{const f=req.params.f||'index.html';if(!ALLOW.includes(f))return next();const p=find(f);if(!p)return next();res.sendFile(p)});
+app.get('/healthz',(q,r)=>r.send('ok'));
+app.use((q,r)=>r.status(404).send('Файл не найден. Файлы на сервере: '+ALLOW.map(f=>f+(find(f)?' ✓':' ✗')).join(', ')));
+console.log('Файлы:',ALLOW.map(f=>f+(find(f)?' ok':' MISSING')).join(', '));
 const srv=http.createServer(app),wss=new WebSocketServer({server:srv,path:'/ws'});
 const rooms={};let uid=1;
 const send=(w,o)=>w.readyState===1&&w.send(JSON.stringify(o));

@@ -57,7 +57,21 @@ input{font:700 22px Impact;letter-spacing:5px;text-align:center;width:min(320px,
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
-const $=i=>document.getElementById(i);const show=i=>{document.querySelectorAll('.s').forEach(e=>e.classList.remove('on'));$(i).classList.add('on')};
+const $=i=>document.getElementById(i);let cur='login',inGame=false;
+const show=(i,push=true)=>{document.querySelectorAll('.s').forEach(e=>e.classList.remove('on'));$(i).classList.add('on');cur=i;if(push)history.pushState({s:i},'')};
+history.replaceState({s:'exit'},'');history.pushState({s:'login'},'');
+addEventListener('popstate',e=>{const st=e.state&&e.state.s;
+ if(inGame){leaveGame();return}
+ if(!st||st==='exit'){history.pushState({s:cur},'');return}
+ if(st==='game'){history.pushState({s:'lobby'},'');show('lobby',false);return}
+ show(st,false)});
+function leaveGame(){inGame=false;clearInterval(posIv);$('game').style.display='none';
+ const v=$('cam');if(v.srcObject){v.srcObject.getTracks().forEach(t=>t.stop());v.srcObject=null}
+ try{document.fullscreenElement&&document.exitFullscreen()}catch{}
+ if(ws){try{ws.onclose=null;ws.close()}catch{}}ws=null;
+ for(const id in others){scene.remove(others[id].g)}others={};
+ $('info').style.display='none';$('start').style.display='none';
+ show('lobby',false);history.replaceState({s:'lobby'},'')}
 let name='Игрок',ws,myId,room,team=0;
 // PWA
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
@@ -118,9 +132,10 @@ function init(){scene=new THREE.Scene();camr=new THREE.PerspectiveCamera(65,inne
  [[0,1.2,-6,8,2.4,.6],[-9,1.2,4,.6,2.4,8],[9,1.2,2,.6,2.4,6],[0,.7,9,5,1.4,.6]].forEach(([x,y,z,w,h,d])=>{const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),wm);b.position.set(x,y,z);scene.add(b);walls.push(b)});
  me=soldier(team?0xc0392b:0x2980b9);me.userData.me=1;scene.add(me);G=1;addEventListener('resize',()=>{ren.setSize(innerWidth,innerHeight,false);camr.aspect=innerWidth/innerHeight;camr.updateProjectionMatrix()});ren.setSize(innerWidth,innerHeight,false)}
 function sync(list){for(const p of list){if(p.id===myId){hp=p.hp;continue}let o=others[p.id];if(!o){o={g:soldier(p.tm?0xc0392b:0x2980b9)};o.g.traverse(m=>{if(m.isMesh)m.userData.pid=p.id});scene.add(o.g);others[p.id]=o}o.tx=p.x;o.tz=p.z;o.try=p.ry;o.g.visible=p.hp>0}}
-async function play(){show('lobby');$('lobby').classList.remove('on');$('game').style.display='block';init();fs();
+let posIv=null;
+async function play(){document.querySelectorAll('.s').forEach(e=>e.classList.remove('on'));history.pushState({s:'game'},'');inGame=true;$('game').style.display='block';if(!G)init();fs();hp=100;$('hpf').style.width='100%';
  try{const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});$('cam').srcObject=s}catch{$('cam').style.background='linear-gradient(#1b2a3a,#0a0d12)'}
- loop();setInterval(()=>snd({t:'pos',x:me.position.x,z:me.position.z,ry:yaw}),50)}
+ if(!running){running=true;loop()}posIv=setInterval(()=>snd({t:'pos',x:me.position.x,z:me.position.z,ry:yaw}),50)}
 // управление
 const jy=$('joy');let jt=null;
 jy.ontouchstart=jy.onpointerdown=e=>{jt=1;jm(e)};addEventListener('pointermove',e=>{if(jt)jm(e)});addEventListener('pointerup',e=>{if(jt){jt=null;mv={x:0,y:0};$('knob').style.transform=''}});
@@ -133,7 +148,7 @@ function shoot(){if(hp<=0)return;snd({t:'shot'});navigator.vibrate&&navigator.vi
  const h=hits[0];if(!h)return;if(walls.includes(h.object)){msg('УКРЫТИЕ');return}
  // первым попал игрок: считаем только ВИДИМУЮ часть тела (стена закрывает остальное)
  snd({t:'hit',target:h.object.userData.pid,part:h.object.userData.part})}
-let last=0;function loop(t=0){requestAnimationFrame(loop);const dt=Math.min(.05,(t-last)/1000);last=t;
+let last=0,running=false;function loop(t=0){requestAnimationFrame(loop);if(!inGame)return;const dt=Math.min(.05,(t-last)/1000);last=t;
  const sp=4*dt;
  const vx=(mv.x*Math.cos(yaw)+mv.y*Math.sin(yaw))*sp,vz=(-mv.x*Math.sin(yaw)+mv.y*Math.cos(yaw))*sp;
  const nx=me.position.x+vx,nz=me.position.z+vz;let blocked=false;
