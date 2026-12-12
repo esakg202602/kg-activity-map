@@ -1,4 +1,3 @@
-# KG Activity Map
-Статический сайт (index.html) + Supabase (проект kg-activity-map).
-Публичный сайт: `/`  ·  Админка: `/#adminesa`
-Деплой: Netlify (netlify.toml) или Render Static Site (render.yaml, publish path ".").
+# ESA: Real Ops
+Node-сервер (WebSocket) + PWA. Деплой на Render: Web Service, Build `npm install`, Start `npm start`.
+Вход Google/Apple: подключите Firebase Auth и добавьте ключи.

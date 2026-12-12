@@ -1,307 +1,127 @@
-<!DOCTYPE html>
-<html lang="ru">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#070b1a"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
-<title>КЫРГЫЗСТАН · 3D карта активности</title>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8">
+<title>ESA: Real Ops</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#0d0f12"><link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <style>
-:root{--bg:#070b1a;--ink:#eef2ff;--mut:#9aa6c9;--acc:#ff4d5e;--acc2:#ffd166;--cy:#5ee7ff;--glass:rgba(255,255,255,.08);--edge:rgba(255,255,255,.22);--card:rgba(255,255,255,.06);box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media (prefers-color-scheme:light){:root:not([data-theme="dark"]){--bg:#eaf0ff;--ink:#0d1330;--mut:#4b5683;--glass:rgba(255,255,255,.55);--edge:rgba(255,255,255,.9);--card:rgba(255,255,255,.6)}}
-:root[data-theme="light"]{--bg:#eaf0ff;--ink:#0d1330;--mut:#4b5683;--glass:rgba(255,255,255,.55);--edge:rgba(255,255,255,.9);--card:rgba(255,255,255,.6)}
-html{scroll-padding-top:env(safe-area-inset-top,0px)}*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh;overflow-x:hidden}
-.aur{position:fixed;inset:0;z-index:-1;background:radial-gradient(40% 35% at 15% 10%,rgba(255,77,94,.35),transparent),radial-gradient(45% 40% at 90% 20%,rgba(94,231,255,.28),transparent),radial-gradient(50% 45% at 50% 100%,rgba(130,90,255,.3),transparent);animation:drift 14s ease-in-out infinite alternate}
-@keyframes drift{to{transform:scale(1.15) translate(2%,-2%)}}
-.wrap{max-width:1100px;margin:0 auto;padding:16px 16px 110px}
-header{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
-h1{font-size:clamp(20px,4.5vw,30px);margin:0;letter-spacing:-.5px;background:linear-gradient(90deg,var(--acc),var(--acc2),var(--cy));-webkit-background-clip:text;background-clip:text;color:transparent}
-.sub,.muted{color:var(--mut);font-size:13px}
-.glass{position:relative;border:1px solid var(--edge);background:linear-gradient(160deg,var(--glass),rgba(255,255,255,.02));backdrop-filter:blur(18px) saturate(1.6);-webkit-backdrop-filter:blur(18px) saturate(1.6);box-shadow:inset 0 1px 0 rgba(255,255,255,.5),inset 0 -8px 16px rgba(255,255,255,.04),0 10px 30px rgba(0,0,0,.28);border-radius:22px;color:var(--ink)}
-.btn{font-family:inherit;font-weight:600;font-size:14px;padding:11px 18px;border-radius:999px;cursor:pointer;overflow:hidden;transition:transform .25s cubic-bezier(.3,1.6,.5,1);display:inline-flex;align-items:center;gap:8px}
-.btn::before{content:"";position:absolute;left:8%;right:8%;top:2px;height:45%;border-radius:999px;background:linear-gradient(180deg,rgba(255,255,255,.55),transparent);pointer-events:none}
-.btn::after{content:"";position:absolute;inset:0;background:radial-gradient(circle at var(--x,50%) var(--y,50%),rgba(255,255,255,.45),transparent 45%);opacity:0;transition:opacity .3s;pointer-events:none}
-.btn:hover{transform:translateY(-2px) scale(1.04)}.btn:hover::after{opacity:1}.btn:active{transform:scale(.95)}
-.btn.pri{background:linear-gradient(160deg,rgba(255,77,94,.75),rgba(255,140,80,.45));box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 8px 26px rgba(255,77,94,.4)}
-.btn.sm{padding:7px 12px;font-size:12px}.btn[disabled]{opacity:.5;pointer-events:none}
-.view{display:none}.view.on{display:block;animation:inn .55s cubic-bezier(.2,.9,.3,1)}
-@keyframes inn{from{opacity:0;transform:translateY(18px) scale(.98);filter:blur(8px)}}
-.grid{display:grid;gap:14px}.g2{grid-template-columns:1.6fr 1fr}@media(max-width:820px){.g2{grid-template-columns:1fr}}
-.card{padding:16px}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
-.stat{padding:14px;text-align:center}.stat b{display:block;font-size:26px}.stat span{font-size:12px;color:var(--mut)}
-#stage{background:#01030a;width:100%;height:min(62vh,520px);border-radius:18px;position:relative;cursor:grab;touch-action:none}#stage canvas{border-radius:18px}
-.row{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:14px;margin-bottom:6px;background:var(--card);animation:inn .5s both;cursor:pointer}
-.row .n{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:800;background:linear-gradient(160deg,var(--acc),var(--acc2));color:#1a1030;flex:none}
-.bar{height:8px;border-radius:9px;background:rgba(255,255,255,.12);overflow:hidden;margin-top:4px;box-shadow:inset 0 2px 3px rgba(0,0,0,.35)}.bar i{display:block;height:100%;background:linear-gradient(180deg,#fff8,transparent 50%),linear-gradient(90deg,var(--cy),var(--acc));transition:width .8s cubic-bezier(.2,.9,.3,1)}
-input,select,textarea{width:100%;padding:12px 14px;border-radius:14px;border:1px solid var(--edge);background:var(--card);color:var(--ink);font:inherit;outline:none;margin-bottom:8px}
-input:focus,select:focus{border-color:var(--cy);box-shadow:0 0 0 3px rgba(94,231,255,.25)}option{color:#111}textarea{min-height:140px}
-nav{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);display:flex;gap:4px;padding:6px;border-radius:999px;z-index:20;max-width:calc(100% - 20px)}
-nav button{all:unset;cursor:pointer;padding:10px 14px;border-radius:999px;font-size:13px;font-weight:600;color:var(--mut);transition:.3s;white-space:nowrap}
-nav button.on{color:var(--ink);background:linear-gradient(160deg,rgba(255,255,255,.3),rgba(255,255,255,.08));box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 4px 14px rgba(0,0,0,.25)}
-.found{padding:16px;margin-top:10px;animation:inn .5s}.tag{display:inline-block;padding:3px 10px;border-radius:99px;background:rgba(94,231,255,.18);font-size:12px}
-canvas.vid{width:100%;max-width:280px;aspect-ratio:9/16;border-radius:22px;display:block;margin:0 auto;background:#000}video{width:90px;border-radius:12px}
-.toast{position:fixed;top:calc(14px + env(safe-area-inset-top,0px));left:50%;transform:translate(-50%,-90px);padding:11px 20px;border-radius:999px;z-index:50;transition:transform .5s cubic-bezier(.3,1.5,.5,1)}.toast.on{transform:translate(-50%,0)}
-[hidden]{display:none!important}.warn{padding:12px 16px;margin-bottom:12px;font-size:13px}a.lnk{color:var(--cy);cursor:pointer;font-size:12px}
-</style>
-</head>
-<body>
-<div class="aur"></div>
-<div class="wrap">
-<header><div><h1 id="ttl">🇰🇬 Карта активности</h1><div class="sub" id="sub">Соревнование областей Кыргызстана · 3D</div></div>
-<div style="display:flex;gap:8px"><button class="btn glass sm" id="theme">🌓</button><button class="btn glass sm" id="logout" hidden>Выйти</button><button class="btn glass sm" id="inst" hidden>⬇ Установить</button></div></header>
-<div class="glass warn" id="warn" hidden></div>
+:root{--o:#ff6a00;--c:#00d1ff;--p:#171a20}*{box-sizing:border-box;margin:0;user-select:none;-webkit-tap-highlight-color:transparent;touch-action:none}
+html,body{height:100%;background:#0d0f12;color:#f2f4f7;font-family:Impact,"Arial Narrow",system-ui,sans-serif;overflow:hidden}
+.s{display:none;position:absolute;inset:0;padding:16px;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;z-index:20;background:#0d0f12}.s.on{display:flex}
+h1{font-size:40px;letter-spacing:4px}h1 b{color:var(--o)}.sub{color:#8b93a1;font:13px system-ui}
+button{font:700 16px Impact,system-ui;letter-spacing:1px;border-radius:10px;padding:13px 20px;color:#f2f4f7;background:var(--p);width:min(320px,100%);border:1px solid #2a2f3a}
+button.pr{background:var(--o);color:#111;border:0}button.bl{background:var(--c);color:#111;border:0}
+input{font:700 22px Impact;letter-spacing:5px;text-align:center;width:min(320px,100%);padding:11px;border-radius:10px;border:1px solid #2a2f3a;background:var(--p);color:#f2f4f7;text-transform:uppercase;touch-action:auto;user-select:text}
+.card{background:var(--p);border:1px solid #2a2f3a;border-radius:12px;padding:12px;width:min(320px,100%);font:14px system-ui;text-align:left}
+#game{position:absolute;inset:0;background:#000}#cam{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#cv{position:absolute;inset:0;width:100%;height:100%}
+#hud{position:absolute;top:calc(8px + env(safe-area-inset-top));left:12px;right:12px;display:flex;justify-content:space-between;font-size:18px;text-shadow:0 2px 4px #000;pointer-events:none;z-index:5}
+#hpb{height:8px;width:140px;background:#fff3;border-radius:4px;overflow:hidden}#hpf{height:100%;width:100%;background:#2ecc71}
+#cross{position:absolute;left:50%;top:50%;width:30px;height:30px;margin:-15px;pointer-events:none;z-index:5}
+#cross:before,#cross:after{content:"";position:absolute;background:var(--o)}#cross:before{left:14px;width:2px;height:30px}#cross:after{top:14px;height:2px;width:30px}
+#fb{position:absolute;top:50px;right:12px;text-align:right;font:13px system-ui;text-shadow:0 1px 3px #000;z-index:5}
+#hm{position:absolute;left:50%;top:32%;transform:translateX(-50%);font-size:34px;color:var(--o);text-shadow:0 2px 6px #000;opacity:0;transition:opacity .3s;z-index:5}
+#fire{position:absolute;right:max(24px,env(safe-area-inset-right));bottom:36px;width:92px;height:92px;border-radius:50%;padding:0;background:var(--o);color:#111;border:0;z-index:6}
+#joy{position:absolute;left:max(24px,env(safe-area-inset-left));bottom:30px;width:130px;height:130px;border-radius:50%;background:#ffffff18;border:2px solid #fff4;z-index:6}
+#knob{position:absolute;left:45px;top:45px;width:40px;height:40px;border-radius:50%;background:#ffffff88}
+#look{position:absolute;right:0;top:0;width:55%;height:100%;z-index:4}
+#top{position:absolute;top:calc(8px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:7}
+#top button{width:auto;padding:6px 12px;font-size:12px}
+</style></head><body>
 
-<section class="view" id="v-map">
- <div class="stats"><div class="glass stat"><b id="sTot">0</b><span>участников</span></div><div class="glass stat"><b id="sLead">—</b><span>лидер</span></div><div class="glass stat"><b id="sToday">0</b><span>сегодня</span></div></div>
- <div class="grid g2">
-  <div class="glass card"><div id="stage"></div><div class="muted" id="mapInfo" style="text-align:center;margin-top:8px">Вращай карту · колесо — масштаб · нажми на область или столбик</div><div style="text-align:center;margin-top:8px"><button class="btn glass sm" id="flyb">🌍 Облёт из космоса</button></div><div class="muted" id="src" style="text-align:center;font-size:11px;margin-top:6px"></div></div>
-  <div class="glass card"><b>Рейтинг областей</b><div id="rank" style="margin-top:10px"></div></div>
- </div>
-</section>
-
-<section class="view" id="v-search"><div class="glass card"><b>Найди себя на карте</b><input id="q" placeholder="@instagram, имя или область" autocomplete="off" style="margin-top:10px"><div id="res"></div></div></section>
-
-<section class="view" id="v-admin">
- <div class="glass card" id="login" style="max-width:380px;margin:0 auto 14px" hidden><b>Вход для администратора</b><input id="lEmail" type="text" placeholder="Логин или email" autocomplete="username" style="margin-top:10px"><input id="lPass" type="password" placeholder="Пароль (мин. 6 символов)" autocomplete="current-password"><button class="btn pri glass" id="lIn">Войти</button> <div class="muted" id="lMsg" style="margin-top:8px"></div></div>
- <div class="grid g2" id="adm" hidden>
-  <div class="glass card"><b>Добавить участника</b>
-   <input id="aNick" placeholder="@nickname" style="margin-top:10px"><select id="aReg"></select><input id="aName" placeholder="Имя (необязательно)">
-   <label class="muted"><input type="checkbox" id="aOk" style="width:auto;margin:0 6px 0 0">Есть согласие на публичный ник</label><br><br>
-   <button class="btn pri glass" id="add">Добавить участника</button> <button class="btn glass" id="demo">Демо-данные</button> <button class="btn glass" id="wipe">Очистить</button></div>
-  <div class="glass card"><b>Участники</b><div id="list" style="margin-top:10px;max-height:300px;overflow:auto"></div><div class="muted" id="hist" style="margin-top:8px"></div></div>
- </div>
-</section>
-
-<section class="view" id="v-studio">
- <div class="grid g2">
-  <div class="glass card"><b>Видеостудия · Reels 9:16</b><select id="sReg" style="margin-top:10px"></select>
-   <canvas class="vid" id="cv" width="540" height="960"></canvas><br>
-   <div style="text-align:center"><button class="btn pri glass" id="rec">● Записать (16 сек)</button> <button class="btn glass" id="prev">▶ Просмотр</button></div><div class="muted" id="recMsg" style="text-align:center;margin-top:8px"></div></div>
-  <div class="grid"><div class="glass card"><b>Описание и хештеги</b><textarea id="cap" style="margin-top:10px"></textarea>
-   <button class="btn glass" id="regen">↻ Заново</button> <button class="btn glass" id="copy">Копировать</button></div>
-   <div class="glass card"><b>Моя видеотека</b><div id="lib" class="muted" style="margin-top:10px">Пока пусто</div></div></div>
- </div>
-</section>
+<div class="s on" id="login">
+<svg width="110" viewBox="0 0 100 100"><polygon points="50,4 91,27 91,73 50,96 9,73 9,27" fill="#171a20" stroke="#ff6a00" stroke-width="4"/><text x="50" y="60" text-anchor="middle" font-family="Impact" font-size="30" fill="#ff6a00">ESA</text></svg>
+<h1>ESA <b>REAL OPS</b></h1>
+<input id="nick" maxlength="16" placeholder="НИК" style="letter-spacing:2px">
+<button class="pr" onclick="auth('google')">Войти через Google</button>
+<button onclick="auth('apple')">Войти через Apple</button>
+<button onclick="auth('guest')">Играть как гость</button>
+<button class="bl" id="inst" style="display:none" onclick="install()">УСТАНОВИТЬ ПРИЛОЖЕНИЕ</button>
+<p class="sub" id="ioshint" style="display:none">iPhone: «Поделиться» → «На экран Домой»</p>
 </div>
-<nav class="glass" id="nav"></nav><div class="toast glass" id="toast"></div>
 
+<div class="s" id="lobby"><h1>ЛОББИ</h1>
+<button class="pr" onclick="conn({t:'create'})">СОЗДАТЬ ИГРУ</button>
+<input id="code" maxlength="6" placeholder="КОД">
+<button class="bl" onclick="conn({t:'join',code:$('code').value})">ПРИСОЕДИНИТЬСЯ</button>
+<div class="card" id="info" style="display:none"></div><button id="start" class="pr" style="display:none" onclick="play()">В БОЙ</button>
+<p class="sub" id="err"></p></div>
+
+<div id="game" style="display:none"><video id="cam" autoplay muted playsinline></video><canvas id="cv"></canvas>
+<div id="look"></div><div id="hud"><div>HP<div id="hpb"><div id="hpf"></div></div></div><div id="sc">K 0 / D 0</div><div id="rc"></div></div>
+<div id="cross"></div><div id="fb"></div><div id="hm"></div><div id="joy"><div id="knob"></div></div>
+<button id="fire">ОГОНЬ</button><div id="top"><button onclick="fs()">⛶ На весь экран</button></div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
-const $=s=>document.querySelector(s);
-const N=["Бишкек","Ошская область","Джалал-Абадская область","Чуйская область","Иссык-Кульская область","Нарынская область","Таласская область","Баткенская область","Ош (город)"];
-const G={
-"Таласская область":[[120,187],[130,165],[150,148],[172,140],[190,146],[215,153],[250,166],[298,172],[298,182],[285,197],[250,195],[200,195],[160,193]],
-"Чуйская область":[[290,128],[325,118],[355,122],[390,128],[425,138],[450,130],[480,135],[528,128],[520,145],[470,152],[432,172],[412,178],[375,185],[335,205],[318,218],[300,215],[264,213],[285,197],[298,182],[298,172],[285,150]],
-"Джалал-Абадская область":[[78,250],[95,232],[115,215],[145,200],[160,193],[200,195],[250,195],[285,197],[264,213],[300,215],[318,218],[318,232],[322,250],[345,262],[348,282],[320,290],[296,291],[268,298],[236,300],[215,298],[190,290],[165,278],[125,262]],
-"Нарынская область":[[318,218],[335,205],[375,185],[412,178],[432,172],[465,205],[510,235],[538,268],[570,285],[560,300],[530,310],[495,320],[500,345],[470,350],[430,360],[425,345],[405,335],[378,340],[348,282],[345,262],[322,250],[318,232]],
-"Иссык-Кульская область":[[432,172],[470,152],[520,145],[528,128],[560,132],[600,150],[650,150],[690,170],[722,205],[700,215],[655,225],[630,250],[600,270],[570,285],[538,268],[510,235],[465,205]],
-"Ошская область":[[236,300],[268,298],[296,291],[320,290],[348,282],[378,340],[345,368],[320,378],[318,425],[300,430],[270,445],[250,450],[225,432],[205,425],[165,412],[162,405],[190,395],[200,395],[212,375],[205,355],[222,340],[228,318]],
-"Баткенская область":[[18,395],[20,375],[35,368],[60,365],[80,372],[100,382],[112,375],[125,358],[150,353],[175,358],[195,365],[212,375],[200,395],[190,395],[162,405],[165,412],[155,425],[138,430],[110,432],[100,410],[80,398],[55,402],[30,405]]};
-const DOT={"Бишкек":[357,133],"Ош (город)":[236,338]};
-const COL={"Таласская область":0xa78bfa,"Чуйская область":0xffe066,"Джалал-Абадская область":0xc9a96e,"Нарынская область":0x8bc34a,"Иссык-Кульская область":0xff9f43,"Ошская область":0xffb88c,"Баткенская область":0x7be04a};
-const OX=370,OY=285;
-const SB="https://zualfyvjlbmpqaufufgz.supabase.co",KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inp1YWxmeXZqbGJtcHFhdWZ1Zmd6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQwMzg2NzIsImV4cCI6MjEwOTYxNDY3Mn0.Chjj8GX07XRyh_dRpam8ekK1rFQqWtCputNNVIcLLXA";
-let P=[],COUNTS={},TOK=null,EMAIL="",canEdit=false,sel=null,mode="pub",online=true;
-const TOTAL=()=>Object.values(cnt()).reduce((a,b)=>a+b,0);
-async function api(path,opt={}){const r=await fetch(SB+path,{...opt,headers:{apikey:KEY,Authorization:"Bearer "+(TOK||KEY),"Content-Type":"application/json",Prefer:"return=minimal",...(opt.headers||{})}});const tx=await r.text();if(!r.ok)throw new Error(tx);return tx?JSON.parse(tx):null}
-const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const cnt=()=>{const c={};N.forEach(n=>c[n]=COUNTS[n]||0);return c};
-const ranked=()=>{const c=cnt();return N.map(n=>({n,c:c[n]})).sort((a,b)=>b.c-a.c||N.indexOf(a.n)-N.indexOf(b.n))};
-const place=n=>ranked().findIndex(x=>x.n===n)+1;const pad=n=>"#"+String(n).padStart(4,"0");
-function toast(t){const e=$("#toast");e.textContent=t;e.classList.add("on");clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove("on"),2400)}
-function warn(t){const e=$("#warn");e.hidden=!t;e.textContent=t||""}
-
-/* ===== 3D world: космос → Земля → спутниковая карта ===== */
-const R=100,LON0=75,LAT0=41.2,KS=10,Z8=8,BB={w:69,e:81,s:38.8,n:43.6};
-const mer=l=>Math.log(Math.tan(Math.PI/4+l*Math.PI/360))*180/Math.PI;
-const prj=(lo,la)=>[(lo-LON0)*KS,-(mer(la)-mer(LAT0))*KS];
-const px2ll=p=>[69.27+(p[0]-18)/63.9,43.27-(p[1]-118)/81];
-const DOTLL={"Бишкек":[74.59,42.87],"Ош (город)":[72.8,40.53]};
-const ease=x=>{x=Math.min(1,Math.max(0,x));return x*x*(3-2*x)},mix=(a,b,t)=>a+(b-a)*t;
-let REG={},GEO=false;for(const n in G)REG[n]=[G[n].map(px2ll)];
-const worlds=[],SAT={c:null,done:false,ok:0};let PW=null,PS=null,focusSel=()=>{};
-function updSrc(){const e=$("#src");if(e)e.textContent="Снимки: Esri World Imagery (Maxar, Earthstar Geographics) · "+(SAT.done?(SAT.ok?"загружены":"не загрузились"):"загрузка…")+" · границы: "+(GEO?"реальные (geoBoundaries)":"приблизительные")}
-function loadSat(){const n2=2**Z8,TS=256,tx=lo=>(lo+180)/360*n2,ty=la=>(1-Math.log(Math.tan(la*Math.PI/180)+1/Math.cos(la*Math.PI/180))/Math.PI)/2*n2;
- const x0=tx(BB.w),x1=tx(BB.e),y0=ty(BB.n),y1=ty(BB.s),c=document.createElement("canvas");c.width=Math.round((x1-x0)*TS);c.height=Math.round((y1-y0)*TS);
- const g=c.getContext("2d");g.fillStyle="#1d2a1f";g.fillRect(0,0,c.width,c.height);SAT.c=c;let left=0;
- const fin=()=>{if(--left===0){SAT.done=true;worlds.forEach(w=>w.setSat());updSrc()}};
- for(let i=Math.floor(x0);i<=Math.floor(x1);i++)for(let j=Math.floor(y0);j<=Math.floor(y1);j++){left++;const im=new Image();im.crossOrigin="anonymous";
-  im.onload=()=>{g.drawImage(im,(i-x0)*TS,(j-y0)*TS);SAT.ok++;if(SAT.ok%12===0)worlds.forEach(w=>w.setSat());fin()};im.onerror=fin;
-  im.src=`https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${Z8}/${j}/${i}`}
- updSrc()}
-async function loadGeo(){const u="https://cdn.jsdelivr.net/gh/wmgeolab/geoBoundaries@main/releaseData/gbOpen/KGZ/ADM1/geoBoundaries-KGZ-ADM1_simplified.geojson";
- try{const r=await fetch(u);if(!r.ok)throw 0;const j=await r.json(),out={};
-  j.features.forEach(f=>{const nm=String((f.properties||{}).shapeName||"").toLowerCase().trim();let k=null;
-   if(nm.includes("batken"))k="Баткенская область";else if(nm.includes("chuy")||nm.includes("chui"))k="Чуйская область";else if(nm.includes("issyk"))k="Иссык-Кульская область";else if(nm.includes("jalal")||nm.includes("djalal"))k="Джалал-Абадская область";else if(nm.includes("naryn"))k="Нарынская область";else if(nm.includes("talas"))k="Таласская область";else if(nm.includes("bishkek"))k="Бишкек";else if(nm.includes("osh"))k=(nm.includes("city")||nm==="osh")?"Ош (город)":"Ошская область";
-   if(!k)return;const g=f.geometry,ps=g.type==="Polygon"?[g.coordinates]:g.coordinates;out[k]=(out[k]||[]).concat(ps.map(p=>p[0]))});
-  if(["Баткенская область","Чуйская область","Нарынская область","Ошская область"].every(k=>out[k])){REG=out;GEO=true;worlds.forEach(w=>w.setRegions(REG))}}catch(e){}
- updSrc()}
-function makeWorld(w,h,inter){
- const V=THREE.Vector3,api={onTex:null,items:{}},rd=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
- rd.setPixelRatio(inter?Math.min(devicePixelRatio,2):1);rd.setSize(w,h);rd.setClearColor(0x01030a,1);
- const sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(38,w/h,.05,3000);
- const st=new Float32Array(4500);for(let i=0;i<1500;i++){const a=Math.random()*6.283,b=Math.acos(2*Math.random()-1);st[i*3]=1800*Math.sin(b)*Math.cos(a);st[i*3+1]=1800*Math.cos(b);st[i*3+2]=1800*Math.sin(b)*Math.sin(a)}
- const sg=new THREE.BufferGeometry();sg.setAttribute("position",new THREE.BufferAttribute(st,3));sc.add(new THREE.Points(sg,new THREE.PointsMaterial({color:0xffffff,size:1.6,sizeAttenuation:false})));
- const sun=new V(.6,.5,-.5).normalize(),dl=new THREE.DirectionalLight(0xffffff,1.3);dl.position.copy(sun).multiplyScalar(1000);sc.add(dl);sc.add(new THREE.AmbientLight(0x334466,.6));
- const TL=new THREE.TextureLoader();TL.setCrossOrigin("anonymous");const base="https://cdn.jsdelivr.net/gh/mrdoob/three.js@r128/examples/textures/planets/",ld=u=>TL.load(base+u,()=>api.onTex&&api.onTex());
- const gm=new THREE.ShaderMaterial({transparent:true,uniforms:{day:{value:ld("earth_atmos_2048.jpg")},night:{value:ld("earth_lights_2048.png")},sun:{value:sun},fade:{value:1}},
-  vertexShader:"varying vec2 vUv;varying vec3 vN;void main(){vUv=uv;vN=normalize(mat3(modelMatrix)*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
-  fragmentShader:"uniform sampler2D day,night;uniform vec3 sun;uniform float fade;varying vec2 vUv;varying vec3 vN;void main(){float d=dot(normalize(vN),normalize(sun));float k=smoothstep(-.15,.25,d);vec3 c=texture2D(day,vUv).rgb*(.03+k*1.2)+texture2D(night,vUv).rgb*(1.-k)*1.3;gl_FragColor=vec4(c,fade);}"});
- const globe=new THREE.Mesh(new THREE.SphereGeometry(R,96,64),gm);sc.add(globe);
- const cl=new THREE.Mesh(new THREE.SphereGeometry(R*1.012,64,48),new THREE.MeshLambertMaterial({map:ld("earth_clouds_1024.png"),transparent:true,opacity:.6,depthWrite:false}));sc.add(cl);
- const am=new THREE.ShaderMaterial({transparent:true,side:THREE.BackSide,blending:THREE.AdditiveBlending,depthWrite:false,uniforms:{fade:{value:1}},
-  vertexShader:"varying vec3 vN;void main(){vN=normalize(normalMatrix*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
-  fragmentShader:"uniform float fade;varying vec3 vN;void main(){float i=pow(max(.0,.68-dot(vN,vec3(0.,0.,1.))),3.);gl_FragColor=vec4(.35,.65,1.,1.)*i*1.7*fade;}"});
- const atm=new THREE.Mesh(new THREE.SphereGeometry(R*1.09,64,48),am);sc.add(atm);
- /* патч Кыргызстана на поверхности шара */
- const ph=(LON0+180)*Math.PI/180,th=(90-LAT0)*Math.PI/180,Kv=new V(-R*Math.cos(ph)*Math.sin(th),R*Math.cos(th),R*Math.sin(ph)*Math.sin(th)),u=Kv.clone().normalize();
- const n=new V(0,1,0).addScaledVector(u,-u.y).normalize(),e=n.clone().cross(u),nS=n.clone().negate(),S=1.745*Math.cos(LAT0*Math.PI/180)/KS;api.s=S;
- const pg=new THREE.Group();pg.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(e,u,nS));pg.position.copy(Kv).multiplyScalar(1.0004);pg.scale.setScalar(S);sc.add(pg);
- const pw=(BB.e-BB.w)*KS,pd=(mer(BB.n)-mer(BB.s))*KS,pz=-((mer(BB.n)+mer(BB.s))/2-mer(LAT0))*KS;
- const pmat=new THREE.MeshBasicMaterial({color:0xd8d8d8,transparent:true}),pl=new THREE.Mesh(new THREE.PlaneGeometry(pw,pd),pmat);pl.geometry.rotateX(-Math.PI/2);pl.position.set((((BB.w+BB.e)/2)-LON0)*KS,0,pz);pg.add(pl);
- let stex=null;api.setSat=()=>{if(!SAT.c)return;if(!stex){stex=new THREE.CanvasTexture(SAT.c);stex.anisotropy=8;pmat.map=stex;pmat.needsUpdate=true}else stex.needsUpdate=true;api.onTex&&api.onTex()};
- const items=api.items;N.forEach(nm=>{const big=!(nm==="Бишкек"||nm==="Ош (город)"),it=items[nm]={x:0,z:0,bw:10,h:0,last:-1};
-  const b=new THREE.Mesh(new THREE.BoxGeometry(big?2.6:1.6,1,big?2.6:1.6),new THREE.MeshPhongMaterial({color:0xff4d5e,emissive:0x550a14,shininess:120,transparent:true,opacity:.95}));b.userData.n=nm;pg.add(b);it.bar=b;
-  const cv=document.createElement("canvas");cv.width=256;cv.height=96;const tx=new THREE.CanvasTexture(cv),sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tx,transparent:true,depthTest:false}));sp.scale.set(15,5.6,1);sp.renderOrder=10;pg.add(sp);it.sp=sp;it.cv=cv;it.tx=tx});
- const rg=new THREE.Group();pg.add(rg);let metas=[];
- api.setRegions=RG=>{while(rg.children.length){const o=rg.children[0];rg.remove(o);o.geometry&&o.geometry.dispose()}metas=[];
-  for(const nm in RG){let best=null,ba=-1;RG[nm].forEach(ring=>{const pts=ring.map(p=>prj(p[0],p[1]));
-   const m=new THREE.Mesh(new THREE.ExtrudeGeometry(new THREE.Shape(pts.map(p=>new THREE.Vector2(p[0],-p[1]))),{depth:1,bevelEnabled:false}),new THREE.MeshBasicMaterial({color:COL[nm]||0xffffff,transparent:true,opacity:.3,depthWrite:false}));
-   m.geometry.rotateX(-Math.PI/2);m.userData.n=nm;rg.add(m);metas.push(m);
-   rg.add(new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(pts.map(p=>new V(p[0],1.2,p[1]))),new THREE.LineBasicMaterial({color:0xffffff,transparent:true,opacity:.9})));
-   let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;pts.forEach(p=>{x0=Math.min(x0,p[0]);x1=Math.max(x1,p[0]);z0=Math.min(z0,p[1]);z1=Math.max(z1,p[1])});const a=(x1-x0)*(z1-z0);if(a>ba){ba=a;best={x:(x0+x1)/2,z:(z0+z1)/2,bw:x1-x0}}});
-   if(items[nm]&&best)Object.assign(items[nm],best)}
-  for(const c in DOTLL)if(!RG[c]){const p=prj(DOTLL[c][0],DOTLL[c][1]);Object.assign(items[c],{x:p[0],z:p[1],bw:4})}};
- api.setRegions(REG);
- const tw=new V(),hd=new V();
- api.rig=(D,E,A,tx,tz)=>{pg.updateMatrixWorld(true);tw.set(tx,0,tz);pg.localToWorld(tw);hd.copy(nS).multiplyScalar(Math.cos(A)).addScaledVector(e,Math.sin(A));
-  cam.position.copy(tw).addScaledVector(u,Math.cos(E)*D).addScaledVector(hd,Math.sin(E)*D);cam.up.copy(n);cam.lookAt(tw);
-  const f=Math.min(1,Math.max(0,(D-34)/30));gm.uniforms.fade.value=f;am.uniforms.fade.value=f;cl.material.opacity=.6*f;globe.visible=cl.visible=atm.visible=f>.01;pmat.opacity=1-f*.999;pg.visible=f<.95};
- api.update=(sel,all)=>{const c=cnt(),mx=Math.max(1,...Object.values(c));
-  N.forEach(nm=>{const it=items[nm],tg=c[nm]?Math.max(2,c[nm]/mx*22):0;it.h+=(tg-it.h)*.08;const hh=Math.max(.01,it.h),b=it.bar,lead=c[nm]&&place(nm)===1,sl=sel===nm;
-   b.scale.y=hh;b.position.set(it.x,1.2+hh/2,it.z);b.visible=it.h>.1;b.material.color.setHex(lead?0xffd166:0xff4d5e);b.material.emissive.setHex(sl?0x777777:lead?0x664400:0x550a14);it.sp.position.set(it.x,1.2+hh+3.4,it.z);
-   if(it.last!==c[nm]||it.sl!==sl){it.last=c[nm];it.sl=sl;const x=it.cv.getContext("2d");x.clearRect(0,0,256,96);x.fillStyle=sl?"rgba(255,209,102,.95)":"rgba(10,14,40,.72)";x.beginPath();x.roundRect(8,10,240,76,22);x.fill();x.fillStyle=sl?"#1a1030":"#fff";x.textAlign="center";x.font="700 24px system-ui";x.fillText(nm.replace(" область","").replace(" (город)"," г."),128,42);x.font="800 30px system-ui";x.fillText(c[nm],128,76);it.tx.needsUpdate=true}});
-  metas.forEach(m=>{const on=all||sel===m.userData.n;m.material.opacity=on?.5:(sel?.08:.26)})};
- api.render=()=>rd.render(sc,cam);api.dom=rd.domElement;
- api.resize=(a,b)=>{rd.setSize(a,b);cam.aspect=a/b;cam.updateProjectionMatrix()};
- const ray=new THREE.Raycaster(),mv=new THREE.Vector2();
- api.pick=(cx,cy)=>{const r=rd.domElement.getBoundingClientRect();mv.set((cx-r.left)/r.width*2-1,-(cy-r.top)/r.height*2+1);ray.setFromCamera(mv,cam);const h=ray.intersectObjects([...N.map(k=>items[k].bar),...metas])[0];return h?h.object.userData.n:null};
- api.setSat();return api}
-function info(){if(!sel)return;$("#mapInfo").textContent=`${sel}: ${cnt()[sel]} участн. · место ${place(sel)}`}
-function initPublic(){const box=$("#stage");if(!window.THREE){box.innerHTML='<div class="muted" style="padding:30px">3D не загрузился (нет доступа к CDN).</div>';return}
- const W=makeWorld(box.clientWidth||640,box.clientHeight||440,true);PW=W;worlds.push(W);box.appendChild(W.dom);W.dom.style.borderRadius="18px";
- new ResizeObserver(()=>{if(box.clientWidth>0)W.resize(box.clientWidth,box.clientHeight)}).observe(box);
- const L=Math.log;PS={t0:performance.now(),intro:true,D:420,E:0,A:-.5,tx:0,tz:0,tD:22,tE:.9,tA:0,ttx:0,ttz:0};
- window.fly=()=>{Object.assign(PS,{t0:performance.now(),intro:true,D:420,E:0,A:-.5,tx:0,tz:0,tD:22,tE:.9,tA:0,ttx:0,ttz:0});sel=null;drawRank()};
- focusSel=()=>{const it=sel&&W.items[sel];if(it){const asp=box.clientWidth/box.clientHeight;PS.ttx=it.x;PS.ttz=it.z;PS.tD=Math.max(8,it.bw*W.s/(.688*asp)*1.3)}else{PS.ttx=0;PS.ttz=0;PS.tD=22}};
- let dn=null;
- box.addEventListener("pointerdown",e=>{dn={x:e.clientX,y:e.clientY,m:0};PS.intro=false;PS.tD=PS.D;PS.tE=PS.E;PS.tA=PS.A;box.setPointerCapture(e.pointerId)});
- box.addEventListener("pointermove",e=>{if(dn){const dx=e.clientX-dn.x,dy=e.clientY-dn.y;dn.m+=Math.abs(dx)+Math.abs(dy);dn.x=e.clientX;dn.y=e.clientY;PS.tA-=dx*.006;PS.tE=Math.max(.05,Math.min(1.4,PS.tE+dy*.005))}else box.style.cursor=W.pick(e.clientX,e.clientY)?"pointer":"grab"});
- box.addEventListener("pointerup",e=>{if(dn&&dn.m<6){sel=W.pick(e.clientX,e.clientY);info();focusSel();drawRank()}dn=null});
- box.addEventListener("wheel",e=>{e.preventDefault();PS.intro=false;PS.tD=Math.max(6,Math.min(70,PS.tD+e.deltaY*.03))},{passive:false});
- const loop=()=>{requestAnimationFrame(loop);if(!box.offsetParent)return;const now=performance.now();
-  if(PS.intro){const t=(now-PS.t0)/1000;if(t>=6.5)PS.intro=false;PS.D=Math.exp(mix(L(420),L(22),ease(t/6.5)));PS.E=mix(0,.9,ease((t-1.5)/5));PS.A=mix(-.5,0,ease(t/6.5));PS.tD=22;PS.tE=.9;PS.tA=0}
-  else{PS.D+=(PS.tD-PS.D)*.08;PS.E+=(PS.tE-PS.E)*.08;PS.A+=(PS.tA-PS.A)*.08;PS.tx+=(PS.ttx-PS.tx)*.08;PS.tz+=(PS.ttz-PS.tz)*.08}
-  W.rig(PS.D,PS.E,PS.A,PS.tx,PS.tz);W.update(sel,false);W.render()};loop()}
-
-/* ===== public ===== */
-function drawRank(){const r=ranked(),mx=Math.max(1,r[0].c);
- $("#rank").innerHTML=r.map((x,i)=>`<div class="row" style="animation-delay:${i*45}ms;${sel===x.n?"outline:2px solid var(--cy)":""}" data-n="${x.n}"><div class="n">${i+1}</div><div style="flex:1"><div style="display:flex;justify-content:space-between;font-size:13px"><span>${x.n}</span><b>${x.c}</b></div><div class="bar"><i style="width:${x.c/mx*100}%"></i></div></div></div>`).join("");
- $("#rank").querySelectorAll(".row").forEach(e=>e.onclick=()=>{sel=e.dataset.n;info();focusSel();drawRank()})}
-function stats(){$("#sTot").textContent=TOTAL();const r=ranked();$("#sLead").textContent=r[0].c?r[0].n.replace(" область","").replace(" (город)",""):"—";const d=new Date().toDateString();$("#sToday").textContent=P.filter(p=>new Date(p.t).toDateString()===d).length}
-function search(){const q=$("#q").value.trim().toLowerCase().replace(/^@/,""),box=$("#res");
- if(!q){box.innerHTML='<div class="muted" style="margin-top:8px">Введи ник, чтобы найти себя.</div>';return}
- const f=P.filter(p=>p.ok&&(p.nick.includes(q)||(p.name||"").toLowerCase().includes(q)||p.r.toLowerCase().includes(q))).slice(0,20);
- box.innerHTML=f.length?f.map(p=>`<div class="glass found"><b>@${esc(p.nick)}</b> <span class="tag">Найден</span><br><span class="muted">Регион: ${esc(p.r)} · Место региона: ${place(p.r)} · Участник ${pad(p.n)}</span></div>`).join(""):'<div class="glass found">Тебя пока нет в системе 🙈<br><span class="muted">Подпишись на наш Instagram и напиши в Direct название своей области — мы добавим тебя на карту.</span></div>'}
-
-/* ===== admin ===== */
-async function load(){try{const [c,p]=await Promise.all([api("/rest/v1/region_counts?select=region,cnt"),api("/rest/v1/participants?select=nick,region,name,n,consent,created_at&order=n.asc")]);
- COUNTS={};c.forEach(x=>COUNTS[x.region]=x.cnt);P=p.map(x=>({nick:x.nick,r:x.region,name:x.name,n:x.n,ok:x.consent,t:Date.parse(x.created_at)}));
- if(canEdit){try{window.LOGS=await api("/rest/v1/log?select=msg&order=created_at.desc&limit=3")}catch(e){}}
- online=true}catch(e){online=false}renderAll();status()}
-function status(){warn(online?"":"Нет связи с базой данных — повторяю попытку…")}
-async function log(m){try{await api("/rest/v1/log",{method:"POST",body:JSON.stringify({msg:m})})}catch(e){}}
-async function addP(nick,r,name,ok,quiet){nick=nick.trim().replace(/^@/,"").toLowerCase();
- if(!/^[a-z0-9._]{1,30}$/.test(nick))return toast("Некорректный Instagram-ник");
- if(P.some(p=>p.nick===nick))return toast("Дубликат: такой ник уже есть");
- try{await api("/rest/v1/participants",{method:"POST",body:JSON.stringify({nick,region:r,name:name||"",consent:!!ok})});await log(`Добавлен @${nick} → ${r}`);P.push({nick,r,n:0,ok});if(!quiet){toast("Участник добавлен ✓");await load()}return true}catch(e){toast("Ошибка записи: нет прав или дубликат")}}
-function adminList(){if(mode!=="adm"||!canEdit)return;
- $("#list").innerHTML=P.slice().sort((a,b)=>b.n-a.n).map(p=>`<div class="row"><div style="flex:1;font-size:13px">@${esc(p.nick)}<br><span class="muted">${esc(p.r)} · ${pad(p.n)}${p.ok?"":" · без согласия"}</span></div><button class="btn glass sm" data-n="${esc(p.nick)}">✕</button></div>`).join("")||'<span class="muted">Пусто</span>';
- $("#list").querySelectorAll("button").forEach(b=>b.onclick=async()=>{try{await api("/rest/v1/participants?nick=eq."+encodeURIComponent(b.dataset.n),{method:"DELETE"});await log("Удалён @"+b.dataset.n);await load()}catch(e){toast("Нет прав")}});
- $("#hist").textContent=(window.LOGS||[]).map(l=>l.msg).join(" · ")}
-$("#add").onclick=async()=>{if(await addP($("#aNick").value,$("#aReg").value,$("#aName").value,$("#aOk").checked)){$("#aNick").value="";$("#aName").value=""}};
-$("#demo").onclick=async()=>{const w=["aibek","nurzat","aigerim","bakyt","ermek","mirlan","kanykei","azamat","zhyldyz","tilek"];for(let i=0;i<w.length;i++)await addP(w[i]+"_kg",N[(i*3+i%4)%N.length],"",true,true);await load();toast("Демо-данные загружены")};
-$("#wipe").onclick=async()=>{if(confirm("Удалить всех участников?")){try{await api("/rest/v1/participants?n=gt.0",{method:"DELETE"});await log("Очистка");await load()}catch(e){toast("Нет прав")}}};
-async function login(signup){let email=$("#lEmail").value.trim().toLowerCase();if(email&&!email.includes("@"))email+="@kgmap.app";const password=$("#lPass").value;
- try{const r=await fetch(SB+"/auth/v1/"+(signup?"signup":"token?grant_type=password"),{method:"POST",headers:{apikey:KEY,"Content-Type":"application/json"},body:JSON.stringify({email,password})});const j=await r.json();
-  if(!r.ok)throw new Error(j.msg||j.error_description||"Ошибка входа");
-  if(!j.access_token)return toast("Аккаунт создан. Подтверди почту и войди");
-  TOK=j.access_token;EMAIL=email;try{localStorage.setItem("kgtok",JSON.stringify({t:TOK,e:email,x:Date.now()+(j.expires_in||3600)*1000}))}catch(e){}
-  await checkAdmin()}catch(e){toast(e.message)}}
-async function checkAdmin(){canEdit=false;if(TOK){try{canEdit=(await api("/rest/v1/admins?select=email")).length>0}catch(e){TOK=null}}route();await load()}
-$("#lIn").onclick=()=>login(false);$("#lPass").onkeydown=e=>{if(e.key==="Enter")login(false)};
-$("#logout").onclick=()=>{TOK=null;canEdit=false;try{localStorage.removeItem("kgtok")}catch(e){}route();load()};
-
-/* ===== caption ===== */
-const V=[["выходит на карту Кыргызстана!","Наше соревнование продолжается! 🔥"],["борется за первое место!","Каждый участник делает свой регион сильнее 💪"],["набирает силу!","Покажем, кто самый активный! 🚀"]];let ci=0;
-function caption(s){ci=(ci+s)%V.length;const r=$("#sReg").value,all=r==="all",c=all?TOTAL():cnt()[r],v=V[ci];
- $("#cap").value=`🇰🇬 ${all?"Весь Кыргызстан":r} ${v[0]}\n\n${v[1]}\n${all?"Участников":"Участников в области"}: ${c}${all?"":" · место "+place(r)}\n\nХочешь увидеть свой Instagram на карте?\n📩 Напиши нам в Direct название своей области!\n\n#Кыргызстан #Кыргызстан2026 ${all?"#Kyrgyzstan":"#"+r.replace(/\s.*/,"")} #КыргызстанКарта #ReelsKG #InstagramKG`}
-$("#regen").onclick=()=>caption(1);$("#sReg").onchange=()=>caption(0);
-$("#copy").onclick=async()=>{try{await navigator.clipboard.writeText($("#cap").value);toast("Скопировано ✓")}catch(e){$("#cap").select();toast("Выделено — скопируй вручную")}};
-
-/* ===== studio ===== */
-const cv=$("#cv"),cx=cv.getContext("2d");cx.setTransform(1.5,0,0,1.5,0,0);
-let SW=null,sPlay=false;
-function initStudio(){if(SW||!window.THREE)return;SW=makeWorld(540,960,false);worlds.push(SW);SW.onTex=()=>{if(!sPlay)frame(14.5,$("#sReg").value)};frame(14.5,$("#sReg").value)}
-function frame(t,reg){if(!SW)return;const all=reg==="all",it=SW.items[reg],c=cnt(),L=Math.log;
- let D,E,A,tx=0,tz=0;
- if(t<5){D=Math.exp(mix(L(420),L(60),ease(t/5)));E=mix(0,.35,ease(t/5))}
- else if(t<8){D=Math.exp(mix(L(60),L(40),ease((t-5)/3)));E=mix(.35,.95,ease((t-5)/3))}
- else{const k=ease((t-8)/2.5);let dt=40;if(!all&&it){dt=Math.max(9,it.bw*SW.s/(.688*.5625)*1.25);tx=it.x*k;tz=it.z*k}D=Math.exp(mix(L(40),L(dt),k));E=.95}
- A=mix(-.7,0,ease(t/8))+(t>8?Math.sin((t-8)*.6)*.15:0);
- SW.rig(D,E,A,tx,tz);SW.update(all?null:reg,all);SW.render();
- cx.clearRect(0,0,360,640);cx.drawImage(SW.dom,0,0,360,640);cx.textAlign="center";cx.fillStyle="#fff";cx.shadowColor="rgba(0,0,0,.8)";cx.shadowBlur=8;
- if(t>1.5&&t<6){cx.globalAlpha=ease((t-1.5)/1)*(1-ease(t-5));cx.font="800 28px system-ui";cx.fillText("КЫРГЫЗСТАН",180,90);cx.globalAlpha=1}
- if(t>=6&&t<14){cx.globalAlpha=ease(t-6);cx.font="800 22px system-ui";cx.fillText(all?"ВЕСЬ КЫРГЫЗСТАН":reg.toUpperCase(),180,70);cx.globalAlpha=1}
- cx.shadowBlur=0;
- if(t>=9.5&&t<14){const Ls=(all?P:P.filter(p=>p.r===reg)).slice(-6).reverse();cx.fillStyle="rgba(10,10,30,.6)";cx.beginPath();cx.roundRect(30,400,300,200,22);cx.fill();cx.fillStyle="#fff";cx.font="600 17px system-ui";
-  if(!Ls.length)cx.fillText("Будь первым участником!",180,505);Ls.forEach((p,i)=>{cx.globalAlpha=ease((t-9.7-i*.35)/.5);cx.fillText("@"+p.nick,180,436+i*30+(1-cx.globalAlpha)*20)});cx.globalAlpha=1}
- if(t>=12&&t<14.2){cx.globalAlpha=ease(t-12);cx.shadowColor="rgba(0,0,0,.8)";cx.shadowBlur=10;cx.fillStyle="#ffd166";cx.font="800 54px system-ui";cx.fillText(all?TOTAL():c[reg],180,150);cx.font="600 16px system-ui";cx.fillStyle="#fff";cx.fillText(all?"участников":"участников · место "+place(reg),180,176);cx.shadowBlur=0;cx.globalAlpha=1}
- if(t>=14.2){cx.globalAlpha=ease((t-14.2)/.8);cx.fillStyle="rgba(5,8,22,.85)";cx.fillRect(0,0,360,640);cx.fillStyle="#fff";cx.font="800 24px system-ui";["Хочешь увидеть себя","на карте Кыргызстана?"].forEach((s,i)=>cx.fillText(s,180,270+i*34));cx.fillStyle="#ffd166";cx.font="700 22px system-ui";cx.fillText("Напиши нам в Direct! 📩",180,370);cx.globalAlpha=1}}
-let anim=null;function play(done){initStudio();cancelAnimationFrame(anim);sPlay=true;const reg=$("#sReg").value,t0=performance.now();const loop=()=>{const t=(performance.now()-t0)/1000;frame(Math.min(t,16),reg);if(t<16.2)anim=requestAnimationFrame(loop);else{sPlay=false;if(done)done()}};loop()}
-$("#prev").onclick=()=>play();
-$("#rec").onclick=()=>{if(!cv.captureStream||!window.MediaRecorder)return toast("Запись не поддерживается в этом браузере");
- const reg=$("#sReg").value,ch=[],mr=new MediaRecorder(cv.captureStream(30),{mimeType:MediaRecorder.isTypeSupported("video/webm;codecs=vp9")?"video/webm;codecs=vp9":"video/webm"});
- mr.ondataavailable=e=>e.data.size&&ch.push(e.data);
- mr.onstop=async()=>{const blob=new Blob(ch,{type:"video/webm"}),url=URL.createObjectURL(blob),d=document.createElement("div");d.className="row";
-  d.innerHTML=`<video src="${url}" controls playsinline></video><div class="muted" style="flex:1">${reg==="all"?"Весь Кыргызстан":esc(reg)}<br>16 сек · Готово<br></div>`;
-  {const a=document.createElement("a");a.href=url;a.download="reels-kg.webm";a.className="btn glass sm";a.textContent="⬇ Скачать";d.lastChild.appendChild(a)}
-  const lib=$("#lib");if(!lib.querySelector("video"))lib.innerHTML="";lib.prepend(d);$("#recMsg").textContent="Готово! Ролик в видеотеке";$("#rec").disabled=false};
- $("#rec").disabled=true;$("#recMsg").textContent="Идёт запись…";mr.start();play(()=>mr.stop())};
-
-/* ===== shell ===== */
-function show(v){if(v==="studio")setTimeout(initStudio,0);document.querySelectorAll(".view").forEach(e=>e.classList.toggle("on",e.id==="v-"+v));document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===v));scrollTo({top:0,behavior:"smooth"})}
-function go(v){document.startViewTransition?document.startViewTransition(()=>show(v)):show(v)}
-function route(){mode=location.hash==="#adminesa"?"adm":"pub";const a=mode==="adm";
- $("#ttl").textContent=a?"⚙ Панель администратора":"🇰🇬 Карта активности";$("#sub").textContent=a?"Закрытый раздел":"Соревнование областей Кыргызстана · 3D";
- $("#nav").innerHTML=a?(canEdit?'<button data-v="admin">👥 Участники</button><button data-v="studio">🎬 Студия</button><button data-v="out">🌍 На сайт</button>':'<button data-v="admin" class="on">🔐 Вход</button><button data-v="out">🌍 На сайт</button>'):'<button data-v="map">🗺 3D Карта</button><button data-v="search">🔎 Поиск</button>';
- $("#nav").querySelectorAll("button").forEach(b=>b.onclick=()=>b.dataset.v==="out"?location.hash="":go(b.dataset.v));
- $("#login").hidden=!(a&&!canEdit);$("#adm").hidden=!(a&&canEdit);$("#logout").hidden=!(a&&TOK);
- if(a&&TOK&&!canEdit)$("#lMsg").textContent="Аккаунт "+EMAIL+" не входит в список администраторов.";else $("#lMsg").textContent="";
- show(a?"admin":"map");adminList();caption(0);status()}
-addEventListener("hashchange",route);
-document.addEventListener("pointermove",e=>{const b=e.target.closest&&e.target.closest(".btn");if(b){const r=b.getBoundingClientRect();b.style.setProperty("--x",(e.clientX-r.left)+"px");b.style.setProperty("--y",(e.clientY-r.top)+"px")}});
-$("#q").oninput=search;
-$("#theme").onclick=()=>{const d=document.documentElement,cur=d.dataset.theme||(matchMedia("(prefers-color-scheme:light)").matches?"light":"dark");d.dataset.theme=cur==="dark"?"light":"dark"};
-["#aReg","#sReg"].forEach((s,i)=>$(s).innerHTML=(i?'<option value="all">Весь Кыргызстан</option>':"")+N.map(n=>`<option>${n}</option>`).join(""));
-function renderAll(){drawRank();stats();search();adminList();caption(0);info()}
-try{const s=JSON.parse(localStorage.getItem("kgtok")||"null");if(s&&s.x>Date.now()){TOK=s.t;EMAIL=s.e}}catch(e){}
-initPublic();$("#flyb").onclick=()=>window.fly&&window.fly();route();renderAll();loadSat();loadGeo();
-(async()=>{await checkAdmin();setInterval(()=>{if(!document.hidden&&!dragging())load()},20000)})();
-function dragging(){return false}
-if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
-let dp=null;addEventListener("beforeinstallprompt",e=>{e.preventDefault();dp=e;$("#inst").hidden=false});
-$("#inst").onclick=async()=>{if(dp){dp.prompt();await dp.userChoice;dp=null;$("#inst").hidden=true}};
-</script>
-</body>
-</html>
+const $=i=>document.getElementById(i);const show=i=>{document.querySelectorAll('.s').forEach(e=>e.classList.remove('on'));$(i).classList.add('on')};
+let name='Игрок',ws,myId,room,team=0;
+// PWA
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+let dp;addEventListener('beforeinstallprompt',e=>{e.preventDefault();dp=e;$('inst').style.display='block'});
+function install(){dp&&dp.prompt()}
+if(/iphone|ipad/i.test(navigator.userAgent)&&!navigator.standalone)$('ioshint').style.display='block';
+function fs(){const e=document.documentElement;(e.requestFullscreen||e.webkitRequestFullscreen||(()=>{})).call(e);try{screen.orientation.lock('landscape')}catch{}}
+// Вход: Google/Apple требуют ключей Firebase (см. README); пока ник + гость
+function auth(w){name=($('nick').value||'Игрок').slice(0,16);if(w!=='guest')$('nick').placeholder='';show('lobby')}
+// Сеть (только интернет, WebSocket)
+function conn(m){m.name=name;ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws');
+ws.onopen=()=>ws.send(JSON.stringify(m));ws.onmessage=e=>on(JSON.parse(e.data));ws.onclose=()=>$('err').textContent='Соединение закрыто'}
+function snd(o){ws&&ws.readyState===1&&ws.send(JSON.stringify(o))}
+let others={},hp=100,K=0,D=0;
+function on(m){
+ if(m.t==='err')$('err').textContent=m.msg;
+ if(m.t==='joined'){myId=m.id;room=m.code;team=m.team;$('info').style.display='block';$('start').style.display='block';$('info').innerHTML='<b>Комната: '+m.code+'</b><br>Поделитесь кодом с друзьями. Команда: '+(team?'Красные':'Синие')}
+ if(m.t==='state'&&G)sync(m.p);
+ if(m.t==='dmg'){if(m.target===myId){hp=m.hp;$('hpf').style.width=hp+'%';navigator.vibrate&&navigator.vibrate(60)}if(m.by===myId)msg(({head:'ГОЛОВА',body:'КОРПУС',arm:'РУКА',leg:'НОГА'})[m.part]+' −'+m.dm)}
+ if(m.t==='kill'){if(m.by===myId)K++;if(m.target===myId)D++;$('sc').textContent='K '+K+' / D '+D;feed('Убийство: '+(m.part==='head'?'хедшот':m.part))}
+ if(m.t==='spawn'&&m.id===myId){hp=100;$('hpf').style.width='100%';me.position.set(m.x,0,m.z)}
+ if(m.t==='left'&&others[m.id]){scene.remove(others[m.id].g);delete others[m.id]}
+}
+function msg(t){const h=$('hm');h.textContent=t;h.style.opacity=1;setTimeout(()=>h.style.opacity=0,450)}
+function feed(t){const d=document.createElement('div');d.textContent=t;$('fb').prepend(d);setTimeout(()=>d.remove(),3500)}
+// 3D
+let G=0,scene,camr,ren,me,walls=[],yaw=0,pitch=.25,mv={x:0,y:0},ray=new THREE.Raycaster();
+function soldier(col){const g=new THREE.Group(),M=c=>new THREE.MeshStandardMaterial({color:c,roughness:.6});
+ const add=(geo,c,x,y,z,part)=>{const m=new THREE.Mesh(geo,M(c));m.position.set(x,y,z);m.userData.part=part;g.add(m);return m};
+ add(new THREE.SphereGeometry(.22,16,12),0xe9b98a,0,1.65,0,'head');
+ add(new THREE.BoxGeometry(.2,.1,.3),0x222222,0,1.82,0,'head');
+ add(new THREE.BoxGeometry(.6,.75,.3),col,0,1.1,0,'body');
+ add(new THREE.BoxGeometry(.16,.65,.16),col,-.4,1.1,0,'arm');add(new THREE.BoxGeometry(.16,.65,.16),col,.4,1.1,0,'arm');
+ add(new THREE.BoxGeometry(.22,.7,.22),0x2c3e50,-.16,.38,0,'leg');add(new THREE.BoxGeometry(.22,.7,.22),0x2c3e50,.16,.38,0,'leg');
+ const gun=add(new THREE.BoxGeometry(.1,.14,.7),0x111111,.3,1.2,-.4,'arm');g.add(gun);return g}
+function init(){scene=new THREE.Scene();camr=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,200);
+ ren=new THREE.WebGLRenderer({canvas:$('cv'),alpha:true,antialias:true});ren.setPixelRatio(Math.min(devicePixelRatio,2));ren.setClearColor(0,0);
+ scene.add(new THREE.HemisphereLight(0xffffff,0x334455,.9));const dl=new THREE.DirectionalLight(0xffffff,.8);dl.position.set(5,10,3);scene.add(dl);
+ const gr=new THREE.GridHelper(80,40,0xff6a00,0x00d1ff);gr.material.transparent=true;gr.material.opacity=.35;scene.add(gr);
+ const wm=new THREE.MeshStandardMaterial({color:0x6b5d52,transparent:true,opacity:.92});
+ [[0,1.2,-6,8,2.4,.6],[-9,1.2,4,.6,2.4,8],[9,1.2,2,.6,2.4,6],[0,.7,9,5,1.4,.6]].forEach(([x,y,z,w,h,d])=>{const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),wm);b.position.set(x,y,z);scene.add(b);walls.push(b)});
+ me=soldier(team?0xc0392b:0x2980b9);me.userData.me=1;scene.add(me);G=1;addEventListener('resize',()=>{ren.setSize(innerWidth,innerHeight,false);camr.aspect=innerWidth/innerHeight;camr.updateProjectionMatrix()});ren.setSize(innerWidth,innerHeight,false)}
+function sync(list){for(const p of list){if(p.id===myId){hp=p.hp;continue}let o=others[p.id];if(!o){o={g:soldier(p.tm?0xc0392b:0x2980b9)};o.g.traverse(m=>{if(m.isMesh)m.userData.pid=p.id});scene.add(o.g);others[p.id]=o}o.tx=p.x;o.tz=p.z;o.try=p.ry;o.g.visible=p.hp>0}}
+async function play(){show('lobby');$('lobby').classList.remove('on');$('game').style.display='block';init();fs();
+ try{const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});$('cam').srcObject=s}catch{$('cam').style.background='linear-gradient(#1b2a3a,#0a0d12)'}
+ loop();setInterval(()=>snd({t:'pos',x:me.position.x,z:me.position.z,ry:yaw}),50)}
+// управление
+const jy=$('joy');let jt=null;
+jy.ontouchstart=jy.onpointerdown=e=>{jt=1;jm(e)};addEventListener('pointermove',e=>{if(jt)jm(e)});addEventListener('pointerup',e=>{if(jt){jt=null;mv={x:0,y:0};$('knob').style.transform=''}});
+function jm(e){const r=jy.getBoundingClientRect(),x=(e.clientX-r.left-65)/65,y=(e.clientY-r.top-65)/65,l=Math.min(1,Math.hypot(x,y)),a=Math.atan2(y,x);mv={x:Math.cos(a)*l,y:Math.sin(a)*l};$('knob').style.transform=`translate(${mv.x*40}px,${mv.y*40}px)`}
+let lp=null;$('look').onpointerdown=e=>lp=[e.clientX,e.clientY];$('look').onpointermove=e=>{if(lp){yaw-=(e.clientX-lp[0])*.006;pitch=Math.max(-.3,Math.min(.9,pitch+(e.clientY-lp[1])*.004));lp=[e.clientX,e.clientY]}};$('look').onpointerup=()=>lp=null;
+$('fire').onpointerdown=shoot;
+function shoot(){if(hp<=0)return;snd({t:'shot'});navigator.vibrate&&navigator.vibrate(15);
+ ray.setFromCamera({x:0,y:0},camr);const targets=[...walls];for(const id in others)if(others[id].g.visible)targets.push(others[id].g);
+ const hits=ray.intersectObjects(targets,true).filter(h=>!h.object.userData.me);
+ const h=hits[0];if(!h)return;if(walls.includes(h.object)){msg('УКРЫТИЕ');return}
+ // первым попал игрок: считаем только ВИДИМУЮ часть тела (стена закрывает остальное)
+ snd({t:'hit',target:h.object.userData.pid,part:h.object.userData.part})}
+let last=0;function loop(t=0){requestAnimationFrame(loop);const dt=Math.min(.05,(t-last)/1000);last=t;
+ const sp=4*dt,fx=Math.sin(yaw),fz=Math.cos(yaw);
+ me.position.x+=(-fx*-mv.y*0+(-mv.y)*-fx*-1*0)||0;
+ const vx=(mv.x*Math.cos(yaw)+mv.y*Math.sin(yaw))*sp,vz=(-mv.x*Math.sin(yaw)+mv.y*Math.cos(yaw))*sp;
+ const nx=me.position.x+vx,nz=me.position.z+vz;let blocked=false;
+ for(const w of walls){const b=new THREE.Box3().setFromObject(w).expandByScalar(.35);if(b.containsPoint(new THREE.Vector3(nx,1,nz)))blocked=true}
+ if(!blocked){me.position.x=nx;me.position.z=nz}me.rotation.y=yaw+Math.PI;
+ const d=4.2,hgt=2.4+pitch*3;camr.position.set(me.position.x+Math.sin(yaw)*d*0+Math.sin(yaw)*-0+Math.sin(yaw)*d,hgt,me.position.z+Math.cos(yaw)*d);
+ camr.position.set(me.position.x+Math.sin(yaw)*d+Math.cos(yaw)*.9,hgt,me.position.z+Math.cos(yaw)*d-Math.sin(yaw)*.9);
+ camr.lookAt(me.position.x-Math.sin(yaw)*8,1.4,me.position.z-Math.cos(yaw)*8);
+ for(const id in others){const o=others[id];if(o.tx==null)continue;o.g.position.x+=(o.tx-o.g.position.x)*.25;o.g.position.z+=(o.tz-o.g.position.z)*.25;o.g.rotation.y=o.try+Math.PI}
+ ren.render(scene,camr)}
+</script></body></html>
